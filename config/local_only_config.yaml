@@ -1,0 +1,27 @@
+# Local-only configuration using Ollama models
+# No API keys required - runs entirely on your machine
+
+models:
+  - type: ollama
+    name: llama2
+    base_url: http://localhost:11434
+
+  - type: ollama
+    name: mistral
+    base_url: http://localhost:11434
+
+  - type: ollama
+    name: neural-chat
+    base_url: http://localhost:11434
+
+aggregation:
+  type: majority_vote
+  config:
+    similarity_threshold: 0.75
+
+council:
+  context_template: |
+    === Local Council Deliberation ===
+    {aggregated_content}
+
+    Consensus from {num_models} local models ({success_rate:.0%} success rate)

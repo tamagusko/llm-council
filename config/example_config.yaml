@@ -1,0 +1,87 @@
+# LLM Council Configuration Example
+# This file demonstrates all configuration options
+
+# Models to include in the council
+# Each model needs a type and name at minimum
+models:
+  # Ollama models (local)
+  - type: ollama
+    name: llama2
+    base_url: http://localhost:11434
+    config:
+      temperature: 0.7
+      top_p: 0.9
+      timeout: 120
+
+  - type: ollama
+    name: mistral
+    base_url: http://localhost:11434
+    config:
+      temperature: 0.7
+
+  # OpenAI models (API)
+  # Uncomment to use - requires OPENAI_API_KEY environment variable
+  # - type: openai
+  #   name: gpt-3.5-turbo
+  #   config:
+  #     api_key: ${OPENAI_API_KEY}
+  #     temperature: 0.7
+  #     max_tokens: 1000
+
+  # - type: openai
+  #   name: gpt-4
+  #   config:
+  #     api_key: ${OPENAI_API_KEY}
+  #     temperature: 0.7
+  #     max_tokens: 1000
+
+  # Anthropic models (API)
+  # Uncomment to use - requires ANTHROPIC_API_KEY environment variable
+  # - type: anthropic
+  #   name: claude-3-opus-20240229
+  #   config:
+  #     api_key: ${ANTHROPIC_API_KEY}
+  #     temperature: 0.7
+  #     max_tokens: 1000
+
+  # - type: anthropic
+  #   name: claude-3-sonnet-20240229
+  #   config:
+  #     api_key: ${ANTHROPIC_API_KEY}
+
+  # Google Gemini models (API)
+  # Uncomment to use - requires GOOGLE_API_KEY environment variable
+  # - type: gemini
+  #   name: gemini-pro
+  #   config:
+  #     api_key: ${GOOGLE_API_KEY}
+  #     temperature: 0.7
+  #     max_tokens: 1000
+
+# Aggregation strategy configuration
+aggregation:
+  # Strategy type: majority_vote, weighted_score, or summarization
+  type: majority_vote
+
+  # Strategy-specific configuration
+  config:
+    # For majority_vote: how similar responses must be to group together (0.0 to 1.0)
+    similarity_threshold: 0.8
+
+  # Optional: LLM to use for summarization strategy
+  # Only needed if type is "summarization"
+  # summarizer:
+  #   type: openai
+  #   name: gpt-3.5-turbo
+  #   config:
+  #     api_key: ${OPENAI_API_KEY}
+
+# Council-level configuration
+council:
+  # Template for formatting results for context injection
+  context_template: |
+    Council Deliberation:
+    {aggregated_content}
+
+    This synthesis represents the collective wisdom of {num_models}
+    AI models, with a {success_rate:.1%} success rate.

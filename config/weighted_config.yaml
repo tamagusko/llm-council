@@ -1,0 +1,39 @@
+# Weighted scoring configuration
+# Prioritizes responses from higher-weighted models
+
+models:
+  - type: ollama
+    name: llama2
+    base_url: http://localhost:11434
+
+  - type: ollama
+    name: mistral
+    base_url: http://localhost:11434
+
+  # If using API models, uncomment and configure
+  # - type: openai
+  #   name: gpt-4
+  #   config:
+  #     api_key: ${OPENAI_API_KEY}
+
+  # - type: anthropic
+  #   name: claude-3-opus-20240229
+  #   config:
+  #     api_key: ${ANTHROPIC_API_KEY}
+
+aggregation:
+  type: weighted_score
+  config:
+    model_weights:
+      gpt-4: 2.0
+      claude-3-opus-20240229: 1.8
+      mistral: 1.2
+      llama2: 1.0
+    default_weight: 1.0
+
+council:
+  context_template: |
+    Weighted Council Decision:
+    {aggregated_content}
+
+    Based on {num_models} models with weighted scoring
