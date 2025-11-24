@@ -1,95 +1,91 @@
 # Architecture
 
-## Overview
+Clean, extensible architecture for multi-LLM orchestration.
 
-LLM Council is designed with a clean, extensible architecture that separates concerns and makes it easy to add new providers and strategies.
+**Author:** Tiago Tamagusko (tamagusko@gmail.com)
 
 ## Design Principles
 
-1. **Separation of Concerns**: Each component has a single, well-defined responsibility
-2. **Extensibility**: New models and strategies can be added without modifying core code
-3. **Type Safety**: Comprehensive type hints throughout
-4. **Error Resilience**: Graceful handling of failures in individual models
-5. **Async First**: Efficient parallel execution using asyncio
+1. Separation of Concerns: Single responsibility per component
+2. Extensibility: Add models and strategies without modifying core
+3. Type Safety: Comprehensive type hints
+4. Error Resilience: Graceful handling of individual failures
+5. Async First: Efficient parallel execution
 
 ## Component Layers
 
 ### 1. Model Client Layer
 
-**Location**: `src/llm_council/models/`
+**Location:** `src/llm_council/models/`
 
-**Purpose**: Abstract away differences between LLM providers
+**Purpose:** Abstract LLM provider differences
 
-**Key Classes**:
-- `ModelClient` (Abstract Base Class): Defines the interface all clients must implement
+**Key Classes:**
+- `ModelClient`: Abstract base class
 - `ModelResponse`: Standardized response format
-- Provider-specific implementations (OllamaClient, OpenAIClient, etc.)
+- Provider implementations: Ollama, OpenAI, Anthropic, Gemini
 
-**Design Decisions**:
-- All clients use async/await for non-blocking I/O
-- Responses include metadata (tokens, latency) for observability
-- Errors are captured in responses rather than raising exceptions (fail-safe)
-- Configuration validation happens at initialization
+**Design Decisions:**
+- All clients use async/await
+- Responses include metadata (tokens, latency)
+- Errors captured in responses (fail-safe)
+- Configuration validated at initialization
 
 ### 2. Aggregation Layer
 
-**Location**: `src/llm_council/aggregation/`
+**Location:** `src/llm_council/aggregation/`
 
-**Purpose**: Combine multiple responses using different strategies
+**Purpose:** Combine responses using different strategies
 
-**Key Classes**:
-- `AggregationStrategy` (Abstract Base Class): Defines aggregation interface
-- `AggregationResult`: Standardized result format with metadata
-- Strategy implementations (MajorityVote, WeightedScore, Summarization)
+**Key Classes:**
+- `AggregationStrategy`: Abstract base class
+- `AggregationResult`: Standardized result format
+- Strategies: MajorityVote, WeightedScore, Summarization
 
-**Design Decisions**:
-- Strategies are stateless and reusable
-- Failed responses are filtered before aggregation
-- Metadata includes information about the aggregation process
-- Summarization strategy can use another LLM for synthesis
+**Design Decisions:**
+- Stateless and reusable strategies
+- Failed responses filtered before aggregation
+- Metadata includes aggregation process info
+- Summarization can use another LLM
 
 ### 3. Orchestration Layer
 
-**Location**: `src/llm_council/council.py`
+**Location:** `src/llm_council/council.py`
 
-**Purpose**: Coordinate the entire deliberation process
+**Key Class:** `Council`
 
-**Key Class**: `Council`
-
-**Responsibilities**:
-- Manage collection of model clients
+**Responsibilities:**
+- Manage model client collection
 - Query all models in parallel
 - Handle exceptions gracefully
 - Apply aggregation strategy
-- Maintain history of deliberations
+- Maintain deliberation history
 - Format results for context injection
 
-**Design Decisions**:
-- Uses `asyncio.gather()` for parallel querying
-- Exceptions in individual queries don't stop others
-- History is maintained for analysis
-- Statistics tracking for observability
+**Design Decisions:**
+- `asyncio.gather()` for parallel querying
+- Individual query exceptions don't stop others
+- History maintained for analysis
+- Statistics tracked for observability
 
 ### 4. Configuration Layer
 
-**Location**: `src/llm_council/config.py`
+**Location:** `src/llm_council/config.py`
 
-**Purpose**: Load and validate configuration
+**Key Class:** `ConfigLoader`
 
-**Key Class**: `ConfigLoader`
-
-**Responsibilities**:
-- Parse YAML configuration files
+**Responsibilities:**
+- Parse YAML configuration
 - Validate configuration structure
 - Instantiate model clients from config
 - Instantiate aggregation strategies from config
 - Environment variable substitution
 
-**Design Decisions**:
-- YAML for human-readable configuration
-- Validation happens early (fail-fast)
-- Supports environment variable interpolation
-- Factory pattern for creating clients and strategies
+**Design Decisions:**
+- YAML for human-readable config
+- Early validation (fail-fast)
+- Environment variable interpolation
+- Factory pattern for object creation
 
 ## Data Flow
 
@@ -113,10 +109,10 @@ LLM Council is designed with a clean, extensible architecture that separates con
 
 ## Extension Points
 
-### Adding New Model Providers
+### Add Model Provider
 
 1. Inherit from `ModelClient`
-2. Implement required abstract methods:
+2. Implement:
    - `query(prompt, **kwargs) -> ModelResponse`
    - `validate_config() -> bool`
 3. Register in `ConfigLoader.MODEL_TYPES`
@@ -133,10 +129,10 @@ class CustomClient(ModelClient):
         return True
 ```
 
-### Adding New Aggregation Strategies
+### Add Aggregation Strategy
 
 1. Inherit from `AggregationStrategy`
-2. Implement required abstract methods:
+2. Implement:
    - `aggregate(responses) -> AggregationResult`
    - `name` property
 3. Register in `ConfigLoader.AGGREGATION_STRATEGIES`
@@ -153,7 +149,7 @@ class CustomStrategy(AggregationStrategy):
         pass
 ```
 
-## Error Handling Strategy
+## Error Handling
 
 ### Model Client Errors
 - Network failures: Return ModelResponse with error field
@@ -162,7 +158,7 @@ class CustomStrategy(AggregationStrategy):
 - Rate limiting: Return ModelResponse with error
 
 ### Council Errors
-- Individual model failures: Log and continue with other models
+- Individual model failures: Log and continue
 - All models fail: Aggregation returns error message
 - Configuration errors: Raise ConfigurationError early
 
@@ -170,115 +166,83 @@ class CustomStrategy(AggregationStrategy):
 - No valid responses: Return result with error metadata
 - Summarization LLM fails: Fallback to template-based summary
 
-## Performance Considerations
+## Performance
 
 ### Parallelization
-- All model queries run concurrently using asyncio
-- No sequential bottlenecks in the main path
-- Timeout per model prevents slow models from blocking
+- All model queries run concurrently
+- No sequential bottlenecks
+- Per-model timeouts prevent blocking
 
-### Memory Management
-- Responses are processed as they arrive
-- History can be cleared if memory is a concern
-- Streaming responses (future enhancement)
+### Memory
+- Responses processed as they arrive
+- History can be cleared if needed
+- Streaming responses (future)
 
 ### Latency
 - Overall latency = slowest model + aggregation time
-- Aggregation is typically fast (<100ms)
-- Can set per-model timeouts
+- Aggregation typically <100ms
+- Per-model timeouts configurable
 
-## Security Considerations
+## Security
 
 ### API Keys
-- Should be set via environment variables
-- Not hardcoded in configuration files
-- ConfigLoader supports ${ENV_VAR} syntax
+- Use environment variables
+- No hardcoding in config
+- `${ENV_VAR}` syntax in ConfigLoader
 
 ### Input Validation
-- Prompts are passed as-is to models (no sanitization needed)
-- Configuration is validated on load
-- Model responses are not executed as code
+- Prompts passed as-is to models
+- Configuration validated on load
+- Model responses not executed as code
 
 ### Dependencies
-- All external API clients use official SDKs
-- Optional dependencies reduce attack surface
-- Requirements are pinned for reproducibility
+- Official SDKs for API clients
+- Optional dependencies reduce surface
+- Requirements pinned for reproducibility
 
 ## Testing Strategy
 
 ### Unit Tests
-- Test each model client independently
-- Test each aggregation strategy independently
+- Test each component independently
 - Mock external API calls
+- Fast execution for CI/CD
 
 ### Integration Tests
-- Test full Council workflow
-- Test configuration loading
-- Test error scenarios
+- Full Council workflow
+- Configuration loading
+- Error scenarios
 
 ### Example Tests
-- Realistic end-to-end scenarios
+- End-to-end scenarios
 - Document expected behavior
 
-## Future Architecture Enhancements
+## Future Enhancements
 
-### 1. Plugin System
-Allow dynamic loading of model clients and strategies without code changes.
+1. **Plugin System**: Dynamic loading without code changes
+2. **Middleware Pipeline**: Preprocessing/postprocessing hooks
+3. **Caching Layer**: In-memory and persistent caching
+4. **Response Streaming**: Progressive aggregation
+5. **MCP Server**: Model Context Protocol interface
+6. **Web UI**: Dashboard for viewing deliberations
 
-### 2. Middleware Pipeline
-Support preprocessing/postprocessing hooks:
-- Prompt templating
-- Response filtering
-- Cost tracking
-- Logging
-
-### 3. Caching Layer
-Cache responses for identical prompts:
-- In-memory cache
-- Persistent cache (Redis/DB)
-- TTL configuration
-
-### 4. Response Streaming
-Support streaming responses from models:
-- Stream individual responses
-- Progressive aggregation
-
-### 5. MCP Server
-Expose as Model Context Protocol server:
-- Standard interface for AI applications
-- Tool registration
-- Context management
-
-### 6. Web UI
-Dashboard for:
-- Viewing deliberations
-- Comparing responses
-- Analyzing statistics
-- Managing configuration
-
-## Comparison to Alternatives
+## Comparison
 
 ### vs. LangChain
-- More focused: specifically for multi-model deliberation
-- Simpler: no complex chains or agents
-- Lighter: fewer dependencies
+- More focused on multi-model deliberation
+- Simpler (no complex chains)
+- Fewer dependencies
 
 ### vs. Direct API Calls
-- Abstraction: unified interface across providers
-- Aggregation: built-in synthesis strategies
-- Error handling: graceful degradation
+- Unified interface across providers
+- Built-in synthesis strategies
+- Graceful error handling
 
 ### vs. Ensemble Models
-- Multiple distinct models, not variations of one
-- Different model families (GPT, Claude, Llama)
+- Multiple distinct models (not variations)
+- Different model families
 - More diversity in perspectives
 
-## Conclusion
+---
 
-The architecture prioritizes:
-1. **Simplicity**: Easy to understand and extend
-2. **Reliability**: Graceful error handling
-3. **Performance**: Parallel execution
-4. **Flexibility**: Multiple strategies and providers
-
-This makes LLM Council suitable for both research and production use cases.
+Author: Tiago Tamagusko (tamagusko@gmail.com)
+Repository: https://github.com/tamagusko/llm-council

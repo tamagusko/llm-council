@@ -1,12 +1,12 @@
 # Extending LLM Council
 
-This guide shows you how to extend LLM Council with new model providers and aggregation strategies.
+Add custom model providers and aggregation strategies.
 
-## Adding a New Model Provider
+**Author:** Tiago Tamagusko (tamagusko@gmail.com)
 
-Let's walk through adding support for a hypothetical "CustomAI" API.
+## Add Model Provider
 
-### Step 1: Create the Client Class
+### 1. Create Client Class
 
 Create `src/llm_council/models/custom_client.py`:
 
@@ -23,59 +23,29 @@ logger = logging.getLogger(__name__)
 
 
 class CustomAIClient(ModelClient):
-    """Client for Custom AI models.
-
-    Add description of the API and its models here.
-    """
+    """Client for Custom AI models."""
 
     def __init__(self, model_name: str, config: Optional[Dict[str, Any]] = None):
-        """Initialize Custom AI client.
-
-        Args:
-            model_name: Name of the Custom AI model
-            config: Configuration including api_key, endpoint, etc.
-        """
         super().__init__(model_name, config)
-
-        # Extract configuration
         self.api_key = self.config.get("api_key")
         self.endpoint = self.config.get("endpoint", "https://api.customai.com/v1")
 
-        # Initialize client library if needed
-        # self.client = CustomAISDK(api_key=self.api_key)
-
     async def query(self, prompt: str, **kwargs) -> ModelResponse:
-        """Query the Custom AI model.
-
-        Args:
-            prompt: The text prompt
-            **kwargs: Additional parameters (temperature, max_tokens, etc.)
-
-        Returns:
-            ModelResponse with the model's output
-        """
+        """Query the Custom AI model."""
         if not self.api_key:
             return ModelResponse(
                 model_name=self.model_name,
                 content="",
                 metadata={},
                 timestamp=datetime.now(),
-                error="Custom AI API key not configured"
+                error="API key not configured"
             )
 
         start_time = datetime.now()
 
         try:
             # Make API call
-            # response = await self.client.generate(
-            #     model=self.model_name,
-            #     prompt=prompt,
-            #     temperature=kwargs.get("temperature", 0.7),
-            #     max_tokens=kwargs.get("max_tokens", 1000),
-            # )
-
-            # For demonstration, return a mock response
-            response_content = f"Mock response from {self.model_name}"
+            response_content = "Response from API"
 
             end_time = datetime.now()
             latency = (end_time - start_time).total_seconds()
@@ -83,10 +53,7 @@ class CustomAIClient(ModelClient):
             return ModelResponse(
                 model_name=self.model_name,
                 content=response_content,
-                metadata={
-                    "latency_seconds": latency,
-                    # Add other relevant metadata
-                },
+                metadata={"latency_seconds": latency},
                 timestamp=end_time,
             )
 
@@ -101,23 +68,14 @@ class CustomAIClient(ModelClient):
             )
 
     def validate_config(self) -> bool:
-        """Validate Custom AI configuration.
-
-        Returns:
-            True if configuration is valid
-        """
+        """Validate configuration."""
         if not self.api_key:
-            logger.warning("Custom AI API key not configured")
+            logger.warning("API key not configured")
             return False
-
-        # Add other validation checks
-        # if not self.client:
-        #     return False
-
         return True
 ```
 
-### Step 2: Update Model Exports
+### 2. Update Exports
 
 Edit `src/llm_council/models/__init__.py`:
 
@@ -130,15 +88,12 @@ __all__ = [
 ]
 ```
 
-### Step 3: Register in ConfigLoader
+### 3. Register in ConfigLoader
 
 Edit `src/llm_council/config.py`:
 
 ```python
-from .models import (
-    # ... existing imports ...
-    CustomAIClient,
-)
+from .models import CustomAIClient
 
 class ConfigLoader:
     MODEL_TYPES = {
@@ -147,9 +102,7 @@ class ConfigLoader:
     }
 ```
 
-### Step 4: Use in Configuration
-
-Now you can use it in `config.yaml`:
+### 4. Use in Configuration
 
 ```yaml
 models:
@@ -157,11 +110,9 @@ models:
     name: custom-model-v1
     config:
       api_key: ${CUSTOMAI_API_KEY}
-      endpoint: https://api.customai.com/v1
-      temperature: 0.7
 ```
 
-### Step 5: Add Tests
+### 5. Add Tests
 
 Create `tests/test_custom_client.py`:
 
@@ -171,31 +122,22 @@ from llm_council.models import CustomAIClient, ModelResponse
 
 @pytest.mark.asyncio
 async def test_custom_client_query():
-    """Test Custom AI client query."""
     client = CustomAIClient("custom-model-v1", {"api_key": "test-key"})
-
     response = await client.query("Test prompt")
-
     assert isinstance(response, ModelResponse)
     assert response.model_name == "custom-model-v1"
-    # Add more assertions
 
 def test_custom_client_validation():
-    """Test Custom AI client configuration validation."""
-    # With API key
     client = CustomAIClient("custom-model-v1", {"api_key": "test-key"})
     assert client.validate_config() is True
 
-    # Without API key
     client = CustomAIClient("custom-model-v1", {})
     assert client.validate_config() is False
 ```
 
-## Adding a New Aggregation Strategy
+## Add Aggregation Strategy
 
-Let's create a "confidence-based" strategy that weights responses by model confidence scores.
-
-### Step 1: Create the Strategy Class
+### 1. Create Strategy Class
 
 Create `src/llm_council/aggregation/confidence_strategy.py`:
 
@@ -213,37 +155,26 @@ logger = logging.getLogger(__name__)
 
 
 class ConfidenceStrategy(AggregationStrategy):
-    """Aggregation based on model confidence scores.
-
-    This strategy weights responses by their confidence scores
-    (extracted from metadata) and selects the highest-confidence response.
-    """
+    """Aggregation based on model confidence scores."""
 
     @property
     def name(self) -> str:
         return "confidence_based"
 
     async def aggregate(self, responses: List[ModelResponse]) -> AggregationResult:
-        """Aggregate by confidence scores.
-
-        Args:
-            responses: List of model responses
-
-        Returns:
-            AggregationResult with the highest-confidence response
-        """
+        """Aggregate by confidence scores."""
         valid_responses = self.filter_valid_responses(responses)
 
         if not valid_responses:
             return AggregationResult(
-                aggregated_content="No valid responses to aggregate.",
+                aggregated_content="No valid responses.",
                 method=self.name,
                 individual_responses=responses,
-                metadata={"error": "All responses failed or were empty"},
+                metadata={"error": "All responses failed"},
                 timestamp=datetime.now(),
             )
 
-        # Extract confidence scores from metadata
+        # Extract confidence scores
         scored_responses = []
         for response in valid_responses:
             confidence = self._extract_confidence(response)
@@ -255,7 +186,7 @@ class ConfidenceStrategy(AggregationStrategy):
         # Select highest confidence
         best = max(scored_responses, key=lambda x: x["confidence"])
 
-        scores_detail = {
+        scores = {
             r["response"].model_name: r["confidence"]
             for r in scored_responses
         }
@@ -265,40 +196,26 @@ class ConfidenceStrategy(AggregationStrategy):
             method=self.name,
             individual_responses=responses,
             metadata={
-                "confidence_scores": scores_detail,
+                "confidence_scores": scores,
                 "winner": best["response"].model_name,
-                "winning_confidence": best["confidence"],
             },
             timestamp=datetime.now(),
         )
 
     def _extract_confidence(self, response: ModelResponse) -> float:
-        """Extract confidence score from response metadata.
-
-        Args:
-            response: Model response
-
-        Returns:
-            Confidence score (0.0 to 1.0)
-        """
-        # Try to extract from metadata
+        """Extract confidence score from metadata."""
         metadata = response.metadata or {}
 
-        # Different providers might report confidence differently
         if "confidence" in metadata:
             return float(metadata["confidence"])
 
-        # Fallback: use heuristics
-        # Longer responses might indicate more confidence
+        # Fallback
+        default = self.config.get("default_confidence", 0.5)
         length_score = min(len(response.content) / 500, 1.0)
-
-        # Use default confidence
-        default_confidence = self.config.get("default_confidence", 0.5)
-
-        return default_confidence + (0.3 * length_score)
+        return default + (0.3 * length_score)
 ```
 
-### Step 2: Update Aggregation Exports
+### 2. Update Exports
 
 Edit `src/llm_council/aggregation/__init__.py`:
 
@@ -311,15 +228,12 @@ __all__ = [
 ]
 ```
 
-### Step 3: Register in ConfigLoader
+### 3. Register in ConfigLoader
 
 Edit `src/llm_council/config.py`:
 
 ```python
-from .aggregation import (
-    # ... existing imports ...
-    ConfidenceStrategy,
-)
+from .aggregation import ConfidenceStrategy
 
 class ConfigLoader:
     AGGREGATION_STRATEGIES = {
@@ -328,7 +242,7 @@ class ConfigLoader:
     }
 ```
 
-### Step 4: Use in Configuration
+### 4. Use in Configuration
 
 ```yaml
 aggregation:
@@ -337,7 +251,7 @@ aggregation:
     default_confidence: 0.5
 ```
 
-### Step 5: Add Tests
+### 5. Add Tests
 
 Create `tests/test_confidence_strategy.py`:
 
@@ -349,17 +263,16 @@ from llm_council.models import ModelResponse
 
 @pytest.mark.asyncio
 async def test_confidence_strategy():
-    """Test confidence-based aggregation."""
     responses = [
         ModelResponse(
             model_name="model1",
-            content="Short answer",
+            content="Short",
             metadata={"confidence": 0.6},
             timestamp=datetime.now(),
         ),
         ModelResponse(
             model_name="model2",
-            content="Much longer and more detailed answer with lots of content",
+            content="Longer detailed answer",
             metadata={"confidence": 0.9},
             timestamp=datetime.now(),
         ),
@@ -368,14 +281,12 @@ async def test_confidence_strategy():
     strategy = ConfidenceStrategy()
     result = await strategy.aggregate(responses)
 
-    assert result.aggregated_content == "Much longer and more detailed answer with lots of content"
+    assert result.aggregated_content == "Longer detailed answer"
     assert result.method == "confidence_based"
     assert "confidence_scores" in result.metadata
 ```
 
-## Advanced: Custom Context Formatting
-
-You can customize how council results are formatted for context injection.
+## Custom Context Formatting
 
 ### Option 1: Configuration Template
 
@@ -384,30 +295,30 @@ council:
   context_template: |
     === COUNCIL ANALYSIS ===
 
-    Question analyzed by {num_models} expert AI models
-    Aggregation method: {method}
+    Analyzed by {num_models} AI models
+    Method: {method}
     Reliability: {success_rate:.0%}
 
-    CONSENSUS ANSWER:
+    CONSENSUS:
     {aggregated_content}
 
-    === END COUNCIL ANALYSIS ===
+    === END ===
 ```
 
-### Option 2: Custom Formatter Function
+### Option 2: Custom Formatter
 
 ```python
 def custom_formatter(result: AggregationResult) -> str:
-    """Custom formatting for council results."""
+    """Custom formatting for results."""
     lines = [
         "=" * 60,
         "AI COUNCIL DELIBERATION",
         "=" * 60,
         "",
-        f"Question analyzed by {len(result.successful_responses)} models",
+        f"Models: {len(result.successful_responses)}",
         f"Method: {result.method}",
         "",
-        "SYNTHESIZED ANSWER:",
+        "ANSWER:",
         result.aggregated_content,
         "",
     ]
@@ -420,88 +331,38 @@ def custom_formatter(result: AggregationResult) -> str:
     lines.append("=" * 60)
     return "\n".join(lines)
 
-# Use it
+# Use
 formatted = custom_formatter(result)
 ```
 
-## Advanced: Response Post-Processing
+## Best Practices
 
-Add middleware for processing responses before aggregation:
+1. Follow interfaces: Inherit from base classes
+2. Handle errors gracefully: Return error responses
+3. Add logging: Use logger for debugging
+4. Include metadata: Provide observability
+5. Write tests: Add comprehensive tests
+6. Document: Add docstrings
+7. Use type hints: For IDE support
+8. Validate config: Check in `validate_config()`
 
-```python
-from typing import List, Callable
-from llm_council.models import ModelResponse
+## Contributing
 
-class PostProcessor:
-    """Post-process model responses."""
+To contribute extensions:
 
-    def __init__(self, processors: List[Callable[[ModelResponse], ModelResponse]]):
-        self.processors = processors
-
-    def process(self, responses: List[ModelResponse]) -> List[ModelResponse]:
-        """Apply all processors to responses."""
-        processed = responses
-        for processor in self.processors:
-            processed = [processor(r) for r in processed]
-        return processed
-
-
-# Example processors
-def remove_markdown(response: ModelResponse) -> ModelResponse:
-    """Remove markdown formatting from response."""
-    content = response.content.replace("**", "").replace("*", "")
-    return ModelResponse(
-        model_name=response.model_name,
-        content=content,
-        metadata=response.metadata,
-        timestamp=response.timestamp,
-        error=response.error,
-    )
-
-def limit_length(response: ModelResponse, max_length: int = 500) -> ModelResponse:
-    """Limit response length."""
-    content = response.content[:max_length]
-    return ModelResponse(
-        model_name=response.model_name,
-        content=content,
-        metadata={**response.metadata, "truncated": len(response.content) > max_length},
-        timestamp=response.timestamp,
-        error=response.error,
-    )
-
-
-# Use with Council
-post_processor = PostProcessor([remove_markdown, lambda r: limit_length(r, 1000)])
-
-# In deliberation
-responses = await council._query_all_models(prompt)
-responses = post_processor.process(responses)
-result = await strategy.aggregate(responses)
-```
-
-## Best Practices for Extensions
-
-1. **Follow the Interface**: Always inherit from base classes and implement required methods
-2. **Handle Errors Gracefully**: Return error responses rather than raising exceptions
-3. **Add Logging**: Use the logger for debugging and monitoring
-4. **Include Metadata**: Provide rich metadata for observability
-5. **Write Tests**: Add comprehensive tests for new functionality
-6. **Document**: Add docstrings and update documentation
-7. **Type Hints**: Use type hints for better IDE support and type checking
-8. **Validate Configuration**: Check configuration in `validate_config()`
-
-## Contributing Extensions
-
-If you create a useful extension, consider contributing it:
-
-1. Fork the repository
-2. Add your extension following the patterns above
+1. Fork repository
+2. Add extension following patterns above
 3. Add tests and documentation
-4. Submit a pull request
+4. Submit pull request
 
 Popular extension ideas:
-- Support for additional LLM providers (Cohere, AI21, etc.)
-- Advanced aggregation strategies (debate, iterative refinement, etc.)
+- Additional LLM providers (Cohere, AI21, HuggingFace)
+- Advanced strategies (debate, iterative refinement)
 - Response quality scoring
-- Cost optimization strategies
+- Cost optimization
 - Caching layers
+
+---
+
+Author: Tiago Tamagusko (tamagusko@gmail.com)
+Repository: https://github.com/tamagusko/llm-council

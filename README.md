@@ -1,48 +1,35 @@
 # LLM Council
 
-A production-ready system for querying multiple Large Language Models (LLMs), orchestrating their deliberation on complex problems, and aggregating their responses into a synthesized consensus. Perfect for improving decision quality on hard reasoning tasks.
-
-## Overview
-
-LLM Council enables you to:
-- Query multiple LLMs simultaneously (local via Ollama or APIs like GPT/Claude/Gemini)
-- Aggregate responses using various strategies (majority vote, weighted scoring, LLM-based summarization)
-- Inject the council's consensus back into a main model's context
-- Track deliberation history and performance statistics
-- Easily extend with new models and aggregation strategies
+Query multiple LLMs, aggregate responses, and synthesize consensus answers.
 
 ## Features
 
-- **Multi-Provider Support**: Works with Ollama (local), OpenAI, Anthropic, and Google Gemini
-- **Flexible Aggregation**: Multiple strategies for combining responses
-- **Async/Parallel**: Efficient parallel querying of all models
-- **Production Ready**: Comprehensive error handling, logging, and type hints
-- **Extensible Architecture**: Easy to add new models and strategies
-- **Configuration-Based**: All settings managed via YAML config files
-- **Context Injection**: Format results for feeding back into main model context
+- Multi-provider support: Ollama (local), OpenAI, Anthropic, Google Gemini
+- Multiple aggregation strategies: majority vote, weighted scoring, LLM-based summarization
+- Async parallel querying
+- Extensible architecture
+- YAML configuration
+- Context injection for main models
 
 ## Quick Start
 
 ### Installation
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/llm-council.git
+git clone https://github.com/tamagusko/llm-council.git
 cd llm-council
-
-# Install dependencies
 pip install -r requirements.txt
 
-# For specific providers, install optional dependencies:
-pip install aiohttp  # For Ollama
-pip install openai  # For OpenAI GPT models
-pip install anthropic  # For Anthropic Claude
-pip install google-generativeai  # For Google Gemini
+# Optional provider dependencies:
+pip install aiohttp  # Ollama
+pip install openai  # OpenAI
+pip install anthropic  # Anthropic
+pip install google-generativeai  # Gemini
 ```
 
 ### Basic Usage
 
-1. **Create a configuration file** (see `config/example_config.yaml`):
+1. Create configuration file (see `config/example_config.yaml`):
 
 ```yaml
 models:
@@ -65,13 +52,13 @@ aggregation:
     similarity_threshold: 0.8
 ```
 
-2. **Run the example**:
+2. Run example:
 
 ```bash
 python examples/basic_example.py
 ```
 
-3. **Use in your code**:
+3. Use in code:
 
 ```python
 import asyncio
@@ -80,22 +67,14 @@ from llm_council import Council
 
 async def main():
     setup_logging("INFO")
-
-    # Load configuration
     models, strategy, config = ConfigLoader.load_full_config("config/config.yaml")
-
-    # Create council
     council = Council(models, strategy, config)
 
-    # Deliberate on a question
     result = await council.deliberate(
         "What are the key factors to consider when designing a distributed system?"
     )
 
-    # Use the result
     print(result.aggregated_content)
-
-    # Get formatted context for injection
     context = council.get_context_for_injection(result)
     print(context)
 
@@ -106,52 +85,30 @@ asyncio.run(main())
 
 ```
 llm-council/
-├── src/
-│   └── llm_council/
-│       ├── __init__.py
-│       ├── council.py              # Main Council orchestrator
-│       ├── config.py                # Configuration management
-│       ├── utils.py                 # Utility functions
-│       ├── models/
-│       │   ├── __init__.py
-│       │   ├── base.py              # Base model client interface
-│       │   ├── ollama_client.py     # Ollama client
-│       │   ├── openai_client.py     # OpenAI client
-│       │   ├── anthropic_client.py  # Anthropic client
-│       │   └── gemini_client.py     # Google Gemini client
-│       └── aggregation/
-│           ├── __init__.py
-│           ├── base.py              # Base aggregation strategy
-│           ├── majority_vote.py     # Majority vote strategy
-│           ├── weighted_score.py    # Weighted scoring strategy
-│           └── summarization.py     # LLM-based summarization
+├── src/llm_council/
+│   ├── council.py              # Main orchestrator
+│   ├── config.py               # Configuration management
+│   ├── utils.py                # Utilities
+│   ├── models/                 # Model clients
+│   │   ├── base.py
+│   │   ├── ollama_client.py
+│   │   ├── openai_client.py
+│   │   ├── anthropic_client.py
+│   │   └── gemini_client.py
+│   └── aggregation/            # Aggregation strategies
+│       ├── base.py
+│       ├── majority_vote.py
+│       ├── weighted_score.py
+│       └── summarization.py
 ├── tests/
-│   ├── __init__.py
-│   ├── test_council.py
-│   └── test_example.py
 ├── examples/
-│   ├── basic_example.py
-│   ├── advanced_example.py
-│   └── cli.py
 ├── config/
-│   ├── example_config.yaml
-│   └── local_only_config.yaml
-├── docs/
-│   ├── architecture.md
-│   ├── configuration.md
-│   ├── extending.md
-│   └── api_reference.md
-├── requirements.txt
-├── setup.py
-├── .gitignore
-└── README.md
+└── docs/
 ```
 
 ## Configuration
 
-The system is configured via YAML files. Key sections:
-
-### Models Configuration
+### Models
 
 ```yaml
 models:
@@ -162,7 +119,7 @@ models:
       temperature: 0.7
 ```
 
-### Aggregation Configuration
+### Aggregation
 
 ```yaml
 aggregation:
@@ -176,25 +133,23 @@ aggregation:
     name: gpt-3.5-turbo
 ```
 
-See [docs/configuration.md](docs/configuration.md) for complete details.
+See [docs/configuration.md](docs/configuration.md) for details.
 
 ## Aggregation Strategies
 
-### 1. Majority Vote
-Groups similar responses and selects the most common answer.
+### Majority Vote
+Groups similar responses, selects most common answer.
 
 ```python
 from llm_council.aggregation import MajorityVoteStrategy
-
 strategy = MajorityVoteStrategy({"similarity_threshold": 0.8})
 ```
 
-### 2. Weighted Score
-Assigns weights to models and selects the highest-scored response.
+### Weighted Score
+Assigns model weights, selects highest-scored response.
 
 ```python
 from llm_council.aggregation import WeightedScoreStrategy
-
 strategy = WeightedScoreStrategy({
     "model_weights": {
         "gpt-4": 2.0,
@@ -204,8 +159,8 @@ strategy = WeightedScoreStrategy({
 })
 ```
 
-### 3. Summarization
-Uses an LLM to synthesize all responses into a coherent answer.
+### Summarization
+Uses LLM to synthesize all responses.
 
 ```python
 from llm_council.aggregation import SummarizationStrategy
@@ -215,9 +170,7 @@ summarizer = OpenAIClient("gpt-3.5-turbo")
 strategy = SummarizationStrategy({}, summarizer)
 ```
 
-## Examples
-
-### CLI Usage
+## CLI Usage
 
 ```bash
 # Basic query
@@ -230,16 +183,12 @@ python examples/cli.py --config config/config.yaml --prompt "..." --output resul
 python examples/cli.py --config config/config.yaml --stats
 ```
 
-### Context Injection
+## Context Injection
 
 ```python
-# Get council's deliberation
 result = await council.deliberate("Complex question here")
-
-# Format for main model context
 context = council.get_context_for_injection(result)
 
-# Use with your main model
 main_model_prompt = f"""
 You are a helpful assistant. You have access to a council of AI models
 that has deliberated on relevant topics.
@@ -263,25 +212,23 @@ python -m pytest tests/test_council.py -v
 python tests/test_example.py
 ```
 
-## Extending the System
+## Extending
 
-### Adding a New Model Provider
+### Add Model Provider
 
-1. Create a new client class inheriting from `ModelClient`
-2. Implement `query()` and `validate_config()` methods
+1. Create class inheriting from `ModelClient`
+2. Implement `query()` and `validate_config()`
 3. Register in `ConfigLoader.MODEL_TYPES`
+
+### Add Aggregation Strategy
+
+1. Create class inheriting from `AggregationStrategy`
+2. Implement `aggregate()` and `name` property
+3. Register in `ConfigLoader.AGGREGATION_STRATEGIES`
 
 See [docs/extending.md](docs/extending.md) for details.
 
-### Adding a New Aggregation Strategy
-
-1. Create a class inheriting from `AggregationStrategy`
-2. Implement `aggregate()` method and `name` property
-3. Register in `ConfigLoader.AGGREGATION_STRATEGIES`
-
 ## API Keys
-
-Set environment variables for external APIs:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
@@ -289,58 +236,44 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 export GOOGLE_API_KEY="..."
 ```
 
-Or specify in configuration files (not recommended for production).
-
-## Future Extensions
-
-- **MCP Server Integration**: Expose council as a Model Context Protocol server
-- **Advanced Logging**: Structured logging with correlation IDs
-- **Visualization**: Web UI for viewing deliberations and comparing responses
-- **Caching**: Cache responses for identical prompts
-- **Streaming**: Support for streaming responses
-- **Fine-tuned Weights**: Automatic weight adjustment based on performance
-- **Response Validation**: Validate responses against ground truth when available
-- **Cost Tracking**: Monitor API costs across providers
-
 ## Architecture
 
-The system follows a clean, layered architecture:
+Layered architecture:
+1. Model Layer: Abstract clients for LLM providers
+2. Aggregation Layer: Response combination strategies
+3. Orchestration Layer: Council manages workflow
+4. Configuration Layer: YAML-based config
 
-1. **Model Layer**: Abstract clients for different LLM providers
-2. **Aggregation Layer**: Strategies for combining responses
-3. **Orchestration Layer**: Council manages the entire flow
-4. **Configuration Layer**: YAML-based configuration management
+See [docs/architecture.md](docs/architecture.md) for details.
 
-See [docs/architecture.md](docs/architecture.md) for detailed design decisions.
+## Documentation
+
+- [Quick Start Guide](QUICKSTART.md)
+- [Project Overview](PROJECT_OVERVIEW.md)
+- [Architecture](docs/architecture.md)
+- [Configuration](docs/configuration.md)
+- [Extending](docs/extending.md)
+- [API Reference](docs/api_reference.md)
 
 ## Contributing
 
-Contributions are welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Add tests for new functionality
-4. Ensure code follows type hints and docstring conventions
-5. Submit a pull request
+1. Fork repository
+2. Create feature branch
+3. Add tests
+4. Follow type hints and docstring conventions
+5. Submit pull request
 
 ## License
 
-MIT License - see LICENSE file for details.
+MIT License - see LICENSE file.
 
 ## Troubleshooting
 
-### Ollama Connection Issues
+### Ollama Connection
 Ensure Ollama is running: `ollama serve`
 
 ### Missing Dependencies
 Run: `python -c "from llm_council.utils import print_environment_status; print_environment_status()"`
 
-### API Key Issues
-Verify environment variables are set correctly.
-
-## Acknowledgments
-
-Built with inspiration from ensemble methods in machine learning and the concept of "wisdom of crowds" applied to AI systems.
-
----
-
-For detailed documentation, see the [docs/](docs/) directory.
+### API Keys
+Verify environment variables are set.

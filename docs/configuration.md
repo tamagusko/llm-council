@@ -1,37 +1,34 @@
 # Configuration Guide
 
-## Overview
+YAML configuration for models, aggregation strategies, and settings.
 
-LLM Council uses YAML configuration files to define models, aggregation strategies, and other settings. This keeps code clean and makes it easy to experiment with different configurations.
+**Author:** Tiago Tamagusko (tamagusko@gmail.com)
 
-## Configuration File Structure
+## File Structure
 
 ```yaml
-# Models to include in the council
 models:
   - type: provider_type
     name: model_name
-    base_url: url  # For Ollama only
+    base_url: url  # Ollama only
     config:
       # Provider-specific options
 
-# Aggregation strategy
 aggregation:
   type: strategy_type
   config:
     # Strategy-specific options
-  summarizer:  # Optional, for summarization strategy
+  summarizer:  # Optional, for summarization
     type: provider_type
     name: model_name
 
-# Council settings
 council:
-  context_template: "..."  # Optional custom template
+  context_template: "..."  # Optional
 ```
 
 ## Model Configuration
 
-### Ollama (Local Models)
+### Ollama (Local)
 
 ```yaml
 models:
@@ -44,51 +41,34 @@ models:
       timeout: 120  # seconds
 ```
 
-**Available Models** (depends on what you've pulled):
-- llama2
-- mistral
-- codellama
-- neural-chat
-- etc.
-
-**Setup**:
+**Setup:**
 ```bash
-# Install Ollama
 curl https://ollama.ai/install.sh | sh
-
-# Pull a model
 ollama pull llama2
-
-# Start server
 ollama serve
 ```
 
-### OpenAI (GPT Models)
+### OpenAI
 
 ```yaml
 models:
   - type: openai
     name: gpt-4
     config:
-      api_key: ${OPENAI_API_KEY}  # Or set directly
+      api_key: ${OPENAI_API_KEY}
       temperature: 0.7
       max_tokens: 1000
-      top_p: 1.0
 ```
 
-**Available Models**:
-- gpt-4
-- gpt-4-turbo-preview
-- gpt-3.5-turbo
-- etc.
+**Models:** gpt-4, gpt-4-turbo-preview, gpt-3.5-turbo
 
-**Setup**:
+**Setup:**
 ```bash
 export OPENAI_API_KEY="sk-..."
 pip install openai
 ```
 
-### Anthropic (Claude Models)
+### Anthropic
 
 ```yaml
 models:
@@ -100,13 +80,9 @@ models:
       max_tokens: 1000
 ```
 
-**Available Models**:
-- claude-3-opus-20240229
-- claude-3-sonnet-20240229
-- claude-3-haiku-20240307
-- etc.
+**Models:** claude-3-opus-20240229, claude-3-sonnet-20240229, claude-3-haiku-20240307
 
-**Setup**:
+**Setup:**
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
 pip install anthropic
@@ -122,15 +98,11 @@ models:
       api_key: ${GOOGLE_API_KEY}
       temperature: 0.7
       max_tokens: 1000
-      top_p: 0.95
 ```
 
-**Available Models**:
-- gemini-pro
-- gemini-pro-vision
-- etc.
+**Models:** gemini-pro, gemini-pro-vision
 
-**Setup**:
+**Setup:**
 ```bash
 export GOOGLE_API_KEY="..."
 pip install google-generativeai
@@ -140,26 +112,23 @@ pip install google-generativeai
 
 ### Majority Vote
 
-Selects the most common response using similarity matching.
+Groups similar responses, selects most common.
 
 ```yaml
 aggregation:
   type: majority_vote
   config:
-    similarity_threshold: 0.8  # 0.0 to 1.0, default 0.8
+    similarity_threshold: 0.8  # 0.0-1.0, default 0.8
 ```
 
-**When to Use**:
-- Multiple models likely to agree
-- Looking for consensus on factual questions
-- Want to filter out outlier responses
-
-**Parameters**:
-- `similarity_threshold`: How similar responses must be to be grouped together (0-1)
+**Use when:**
+- Models likely to agree
+- Seeking consensus on factual questions
+- Filtering outliers
 
 ### Weighted Score
 
-Assigns weights to models and selects the highest-scored response.
+Assigns model weights, selects highest-scored response.
 
 ```yaml
 aggregation:
@@ -169,51 +138,37 @@ aggregation:
       gpt-4: 2.0
       claude-3-opus: 1.8
       llama2: 1.0
-      mistral: 1.0
-    default_weight: 1.0  # For models not listed
+    default_weight: 1.0
 ```
 
-**When to Use**:
-- Some models are more reliable than others
-- Want to prioritize larger/better models
-- Have performance data to inform weights
-
-**Parameters**:
-- `model_weights`: Dictionary mapping model names to weights
-- `default_weight`: Weight for models not in the mapping
+**Use when:**
+- Some models more reliable
+- Prioritizing larger/better models
+- Have performance data
 
 ### Summarization
 
-Uses an LLM to synthesize all responses into a coherent answer.
+LLM synthesizes all responses.
 
 ```yaml
 aggregation:
   type: summarization
   config:
     summarization_prompt: |
-      Synthesize the following responses from multiple AI models into a single,
-      coherent answer. Identify common themes, highlight unique insights, and
-      resolve any contradictions:
-
+      Synthesize the following responses into a single answer:
       {responses}
 
-  summarizer:  # Optional: use LLM for summarization
+  summarizer:  # Optional
     type: openai
     name: gpt-3.5-turbo
     config:
       api_key: ${OPENAI_API_KEY}
 ```
 
-**When to Use**:
-- Want to combine insights from all models
-- Responses are complementary rather than redundant
-- Need a comprehensive synthesis
-
-**Parameters**:
-- `summarization_prompt`: Template for the summarization prompt
-- `summarizer`: Optional ModelClient config for LLM-based summarization
-
-**Note**: If no summarizer is provided, uses a simple template-based summary.
+**Use when:**
+- Combining insights from all models
+- Responses are complementary
+- Need comprehensive synthesis
 
 ## Council Configuration
 
@@ -223,22 +178,18 @@ council:
     Council Deliberation:
     {aggregated_content}
 
-    This synthesis represents the collective wisdom of {num_models}
-    AI models, with a {success_rate:.1%} success rate.
+    Consensus from {num_models} AI models ({success_rate:.1%} success rate).
 ```
 
-**Parameters**:
-- `context_template`: Template for formatting results for context injection
-
-**Template Variables**:
-- `{aggregated_content}`: The final aggregated response
-- `{num_models}`: Number of models in the council
-- `{success_rate}`: Success rate (0.0 to 1.0)
-- `{method}`: Name of aggregation method used
+**Variables:**
+- `{aggregated_content}`: Final response
+- `{num_models}`: Number of models
+- `{success_rate}`: Success rate (0.0-1.0)
+- `{method}`: Aggregation method
 
 ## Environment Variables
 
-### Using Environment Variables in Config
+### In Config
 
 ```yaml
 models:
@@ -248,26 +199,19 @@ models:
       api_key: ${OPENAI_API_KEY}
 ```
 
-The `${VAR_NAME}` syntax is replaced with the environment variable value.
+Use `${VAR_NAME}` syntax for environment variable substitution.
 
-### Required Environment Variables
-
-Depending on which models you use:
+### Required Variables
 
 ```bash
-# OpenAI
 export OPENAI_API_KEY="sk-..."
-
-# Anthropic
 export ANTHROPIC_API_KEY="sk-ant-..."
-
-# Google Gemini
 export GOOGLE_API_KEY="..."
 ```
 
 ## Example Configurations
 
-### Local Only (Ollama)
+### Local Only
 
 ```yaml
 models:
@@ -308,7 +252,7 @@ aggregation:
       llama2: 1.0
 ```
 
-### Premium API Models with Summarization
+### Premium with Summarization
 
 ```yaml
 models:
@@ -336,109 +280,97 @@ aggregation:
 
 ## Loading Configuration
 
-### From Python Code
+### From Python
 
 ```python
 from llm_council.config import ConfigLoader
-
-# Load configuration
-models, strategy, council_config = ConfigLoader.load_full_config(
-    "config/my_config.yaml"
-)
-
-# Use with Council
 from llm_council import Council
-council = Council(models, strategy, council_config)
+
+models, strategy, config = ConfigLoader.load_full_config("config/my_config.yaml")
+council = Council(models, strategy, config)
 ```
 
 ### From CLI
 
 ```bash
-python examples/cli.py --config config/my_config.yaml --prompt "Your question"
+python examples/cli.py --config config/my_config.yaml --prompt "Question"
 ```
 
 ## Validation
 
-Configuration is validated when loaded. Common errors:
+Common errors:
 
 ### Missing Required Fields
 ```
-ConfigurationError: Both 'type' and 'name' are required for model config
+ConfigurationError: Both 'type' and 'name' are required
 ```
-
-**Fix**: Ensure all models have `type` and `name` fields.
+**Fix:** Ensure all models have `type` and `name`.
 
 ### Invalid Model Type
 ```
 ConfigurationError: Unknown model type: invalid_type
 ```
-
-**Fix**: Use valid types: `ollama`, `openai`, `anthropic`, `gemini`
+**Fix:** Use: `ollama`, `openai`, `anthropic`, `gemini`
 
 ### Missing API Key
 ```
-Warning: OpenAI client not initialized. Check API key and installation.
+Warning: OpenAI client not initialized. Check API key.
 ```
-
-**Fix**: Set environment variable or add to config (not recommended)
+**Fix:** Set environment variable.
 
 ### No Valid Models
 ```
 ConfigurationError: No valid model clients could be created
 ```
-
-**Fix**: Ensure at least one model is properly configured and dependencies are installed
+**Fix:** Ensure at least one model properly configured.
 
 ## Best Practices
 
-1. **Use Environment Variables for API Keys**: Don't commit secrets to git
-2. **Start Local**: Test with Ollama before using paid APIs
-3. **Validate Configuration**: Use the CLI to test configs before production
-4. **Document Custom Configs**: Add comments explaining your choices
-5. **Version Control Configs**: Track configuration changes
-6. **Separate Configs by Environment**: dev, staging, production
+1. Use environment variables for API keys
+2. Start with local models (Ollama) for testing
+3. Validate configs before production
+4. Document custom configs
+5. Version control configs
+6. Separate configs by environment (dev, staging, prod)
 
-## Configuration Debugging
+## Debug Configuration
 
-Check what's available in your environment:
-
+Check environment:
 ```python
 from llm_council.utils import print_environment_status
 print_environment_status()
 ```
 
-Test a configuration:
-
+Test config:
 ```bash
 python -c "from llm_council.config import ConfigLoader; \
 ConfigLoader.load_full_config('config/config.yaml'); \
-print('Configuration valid!')"
+print('Valid')"
 ```
 
-## Advanced: Programmatic Configuration
-
-You can also create configurations programmatically:
+## Programmatic Configuration
 
 ```python
 from llm_council.models import OllamaClient, OpenAIClient
 from llm_council.aggregation import MajorityVoteStrategy
 from llm_council import Council
 
-# Create model clients
 models = [
     OllamaClient("llama2"),
     OllamaClient("mistral"),
     OpenAIClient("gpt-3.5-turbo", {"api_key": "sk-..."}),
 ]
 
-# Create aggregation strategy
 strategy = MajorityVoteStrategy({"similarity_threshold": 0.8})
-
-# Create council
 council = Council(models, strategy)
 ```
 
-This is useful for:
+Use for:
 - Dynamic model selection
 - Testing
 - Integration with other systems
+
+---
+
+Author: Tiago Tamagusko (tamagusko@gmail.com)
+Repository: https://github.com/tamagusko/llm-council

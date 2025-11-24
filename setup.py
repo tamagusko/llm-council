@@ -10,12 +10,12 @@ long_description = readme_file.read_text(encoding="utf-8") if readme_file.exists
 setup(
     name="llm-council",
     version="0.1.0",
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="A system for querying multiple LLMs and aggregating their responses",
+    author="Tiago Tamagusko",
+    author_email="tamagusko@gmail.com",
+    description="Query multiple LLMs and aggregate responses into consensus answers",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/yourusername/llm-council",
+    url="https://github.com/tamagusko/llm-council",
     package_dir={"": "src"},
     packages=find_packages(where="src"),
     classifiers=[
